@@ -1,0 +1,43 @@
+{
+  "name": "recovery_example",
+  "horizon": 8,
+  "cranes": 2,
+  "quay_length": 4,
+  "safe_distance": 1,
+  "crane_travel_speed": 10,
+  "crane_productivity": 10,
+  "initial_crane_positions": {
+    "1": 1,
+    "2": 4
+  },
+  "time_limit_seconds": 30,
+  "mip_gap": 0.05,
+  "stagnation_time_seconds": null,
+  "output_flag": 0,
+  "enforce_ordered_crane_zones": true,
+  "warm_start": true,
+  "focus": 3,
+  "presolve": 2,
+  "cuts": 0,
+  "heuristics": 0.05,
+  "ships": [
+    {
+      "name": "V1",
+      "arrival_time": 0,
+      "minimum_berth_time": 0,
+      "cost": 1,
+      "hold_container_counts": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "hold_positions": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ]
+}

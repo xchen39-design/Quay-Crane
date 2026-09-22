@@ -1,0 +1,84 @@
+{
+  "name": "medium_benchmark",
+  "horizon": 48,
+  "cranes": 6,
+  "quay_length": 80,
+  "safe_distance": 1,
+  "crane_travel_speed": 24,
+  "crane_productivity": 30,
+  "objective_time_coefficient": 100,
+  "objective_penalty_coefficient": 10000,
+  "initial_crane_positions": {
+    "1": 1,
+    "2": 17,
+    "3": 33,
+    "4": 49,
+    "5": 65,
+    "6": 80
+  },
+  "time_limit_seconds": null,
+  "mip_gap": 0,
+  "stagnation_time_seconds": 20,
+  "stagnation_gap_tolerance": 0.0001,
+  "stagnation_objective_tolerance": 1e-06,
+  "output_flag": 0,
+  "enforce_ordered_crane_zones": true,
+  "warm_start": true,
+  "focus": 2,
+  "presolve": 2,
+  "cuts": -1,
+  "heuristics": 0.05,
+  "threads": null,
+  "symmetry": 2,
+  "numeric_focus": 1,
+  "collapse_order_vars": true,
+  "link_order_to_start_times": false,
+  "use_branch_priorities": true,
+  "ships": [
+    {
+      "name": "V1",
+      "arrival_time": 0,
+      "minimum_berth_time": 0,
+      "max_berth_time": 24,
+      "cost": 1,
+      "hold_container_counts": [
+        14, 12, 17, 14, 12, 18, 18, 19, 14, 10, 18, 20, 18, 16,
+        18, 19, 12, 12, 13, 16, 13, 19, 12, 16, 20, 11, 15
+      ],
+      "hold_positions": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+        15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
+      ]
+    },
+    {
+      "name": "V2",
+      "arrival_time": 1,
+      "minimum_berth_time": 0,
+      "max_berth_time": 24,
+      "cost": 1,
+      "hold_container_counts": [
+        18, 11, 10, 16, 20, 17, 16, 18, 19, 11, 15, 18, 17,
+        16, 16, 19, 15, 19, 14, 15, 18, 13, 19, 19, 14, 14
+      ],
+      "hold_positions": [
+        28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+        41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53
+      ]
+    },
+    {
+      "name": "V3",
+      "arrival_time": 0,
+      "minimum_berth_time": 0,
+      "max_berth_time": 24,
+      "cost": 1,
+      "hold_container_counts": [
+        11, 17, 14, 11, 19, 17, 15, 14, 11, 12, 18, 10, 18, 15,
+        14, 20, 10, 20, 11, 11, 15, 17, 18, 18, 14, 10, 20
+      ],
+      "hold_positions": [
+        54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67,
+        68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80
+      ]
+    }
+  ]
+}

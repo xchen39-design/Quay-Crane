@@ -1,0 +1,47 @@
+{
+  "status": "SAMPLE",
+  "incumbent_available": true,
+  "optimality_certified": false,
+  "objective_value": null,
+  "departure_times": {
+    "V1": 2.1
+  },
+  "tasks": [
+    {
+      "crane": 1,
+      "ship": "V1",
+      "hold": 1,
+      "start": 0.0,
+      "finish": 1.0,
+      "position": 1.0,
+      "work": 1.0
+    },
+    {
+      "crane": 1,
+      "ship": "V1",
+      "hold": 2,
+      "start": 1.1,
+      "finish": 2.1,
+      "position": 2.0,
+      "work": 1.0
+    },
+    {
+      "crane": 2,
+      "ship": "V1",
+      "hold": 4,
+      "start": 0.0,
+      "finish": 1.0,
+      "position": 4.0,
+      "work": 1.0
+    },
+    {
+      "crane": 2,
+      "ship": "V1",
+      "hold": 3,
+      "start": 1.1,
+      "finish": 2.1,
+      "position": 3.0,
+      "work": 1.0
+    }
+  ]
+}

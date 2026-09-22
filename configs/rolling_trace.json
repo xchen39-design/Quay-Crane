@@ -1,0 +1,18 @@
+{
+  "protocol": "new deterministic trace; not a reconstruction of historical 55 decisions",
+  "base_instance": 12,
+  "time_scale": 2.0,
+  "quantity_scale": 4.0,
+  "seed": 20260921,
+  "events": [
+    {"time": 0.5, "remove": [7]},
+    {"time": 1.5, "closure_hours": 0.5},
+    {"time": 3.0, "rates": {"1": 12.0}},
+    {"time": 5.0, "restore": [7], "positions": {"7": 220.0}},
+    {"time": 8.0, "rates": {"1": 15.0}},
+    {"time": 12.0},
+    {"time": 24.0},
+    {"time": 36.0},
+    {"time": 48.0}
+  ]
+}
