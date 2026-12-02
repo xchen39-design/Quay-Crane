@@ -3,7 +3,6 @@ from __future__ import annotations
 import random
 from dataclasses import replace
 
-import experiments.paired_recovery as paired
 from experiments._benchmark_cases import build_case
 from quay_crane.model.problem import CraneAllocationModel, Ship
 from quay_crane.model.solution import ScheduleResult, ScheduledEventTask
@@ -92,43 +91,6 @@ def test_assigned_crane_rate_controls_duration_and_partial_completion() -> None:
     assert fast.tasks[0].work_duration < slow.tasks[0].work_duration
 
 
-def test_proposed_beam_effort_never_calls_local_comparator(monkeypatch) -> None:
-    model = build_case(
-        name="comparator_independence",
-        ship_count=5,
-        holds_per_ship=15,
-        cranes=5,
-        quay_length=120,
-        horizon=40,
-        max_stay=16,
-    )
-    task = positive_tasks(model)[0]
-    dummy = ScheduleResult(
-        status="BEAM_FEASIBLE",
-        objective_value=10_000.0,
-        objective_bound=None,
-        mip_gap=None,
-        runtime_seconds=0.0,
-        node_count=1.0,
-        departure_times={ship.name: ship.latest_departure_time for ship in model.ships},
-        tasks=(),
-        unscheduled_tasks=(task,),
-    )
-    calls: list[int] = []
-
-    def fake_beam(_model, *, parameters):
-        calls.append(parameters.ordered_zone_seed_limit)
-        return dummy
-
-    monkeypatch.setattr(paired, "solve_beam_search", fake_beam)
-    monkeypatch.setattr(
-        paired,
-        "_travel_deadline_repair",
-        lambda _model: (_ for _ in ()).throw(AssertionError("comparator was consulted")),
-    )
-
-    paired._adaptive_beam_recovery(model)
-    assert calls == [0, 1]
 
 
 def test_residual_state_uses_absolute_times_and_preserves_terminal_residual() -> None:

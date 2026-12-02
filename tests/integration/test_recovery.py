@@ -138,3 +138,21 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             func()
             print(f"PASS {name}")
+
+
+def test_primary_repair_propagates_hybrid_error(monkeypatch) -> None:
+    import pytest
+    import quay_crane.recovery.workflow as workflow
+
+    def fail(**kwargs):
+        raise RuntimeError("Beam validation failed")
+
+    def unexpected(**kwargs):
+        raise AssertionError("alternate Beam repair must not run")
+
+    monkeypatch.setattr(workflow, "build_hybrid_beam_sa_repair_result", fail)
+    monkeypatch.setattr(workflow, "build_beam_search_repair_result", unexpected)
+    with pytest.raises(RuntimeError, match="Beam validation failed"):
+        workflow.build_primary_repair_result(
+            base_config={}, result_payload={}, decision=None
+        )

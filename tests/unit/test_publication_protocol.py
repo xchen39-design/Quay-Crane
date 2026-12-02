@@ -101,3 +101,28 @@ def test_core_table_marks_only_missing_exact_rows_deferred():
     assert len(table)==12
     assert all(row["status"]=="DEFERRED" and row["exact_obj"] is None for row in table)
     assert all(row["beam_obj"] is not None and row["sa_obj"] is not None for row in table)
+
+
+def test_hybrid_uses_current_workflow_parameters(monkeypatch):
+    from quay_crane.model.solution import ScheduleResult
+    import experiments.protocol as protocol
+    from experiments.core_benchmark import comparison_cases
+    model = comparison_cases()[0].model
+    seen = {}
+    def fake_beam(model, *, parameters):
+        seen['beam'] = parameters
+        return ScheduleResult("BEAM_FEASIBLE",10.0,None,None,0.0,None,{},(),())
+    def fake_sa(model, *, parameters):
+        seen['sa'] = parameters
+        return ScheduleResult("SA_NO_SOLUTION",None,None,None,0.0,None,{},(),())
+    monkeypatch.setattr(protocol, 'solve_beam_search', fake_beam)
+    monkeypatch.setattr(protocol, 'solve_simulated_annealing', fake_sa)
+    monkeypatch.setattr(protocol, 'checked', lambda model, result, **kwargs: result)
+    monkeypatch.setattr(protocol, '_beam_initial_state', lambda model, result: ())
+    monkeypatch.setattr(protocol, 'validate_event_solution', lambda *args, **kwargs: ('FAIL: no solution',))
+    result = protocol.hybrid(model, 42)
+    assert result.objective_value == 10.0
+    assert seen['beam'].beam_width == 13
+    assert seen['beam'].ordered_zone_seed_limit == 12
+    assert seen['sa'].steps == 800
+    assert seen['sa'].restarts == 1

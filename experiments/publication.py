@@ -155,7 +155,8 @@ def paired_models():
 def run_paired(rec):
     for index, (key, model) in enumerate(paired_models()):
         seed = EXPERIMENT_SEED+index
-        rec.run(key+"/hybrid", model, "hybrid", dict(seed=seed, steps=500, restarts=2), lambda: hybrid(model, seed))
+        rec.run(key+"/hybrid", model, "hybrid", dict(seed=seed, beam_width=13,
+            zone_seeds=12, steps=800, restarts=1), lambda: hybrid(model, seed))
         rec.run(key+"/local", model, "local", dict(seeds=list(range(4242,4247)), proposals=2000), lambda: local_repair(model))
         rec.run(key+"/simple", model, "simple", dict(partition="first workload crossings"), lambda: simple_repair(model))
 
@@ -209,7 +210,8 @@ def run_sensitivity(rec):
                 model = replace(models[f"E{i:02d}/{disruption}"], objective_time_coefficient=100., objective_penalty_coefficient=100.*ratio)
                 seed = EXPERIMENT_SEED+70000+100*h+s
                 key = f"{ratio}/E{i:02d}/{disruption}"
-                rec.run(key+"/hybrid", model, "hybrid", dict(seed=seed, ratio=ratio), lambda: hybrid(model, seed))
+                rec.run(key+"/hybrid", model, "hybrid", dict(seed=seed, ratio=ratio,
+                    beam_width=13, zone_seeds=12, steps=800, restarts=1), lambda: hybrid(model, seed))
                 rec.run(key+"/local", model, "local", dict(seeds=list(range(4242,4247)), proposals=2000, ratio=ratio), lambda: local_repair(model))
                 s += 1
 

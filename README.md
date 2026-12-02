@@ -1,156 +1,79 @@
-# A State-Driven Recovery Framework for Ordered-Zone Continuous-Time Quay Crane Scheduling with Hard Departures and Partial Completion
+<div align="center">
 
-Research code for reconstructing quay-crane schedules after disruptions. The
-model accounts for remaining workloads, crane-specific handling rates, travel,
-ordered-zone separation, hard vessel departures, and partial completion. Synthetic
-experiments compare solution quality, recovery performance, and computational cost.
+# Quay Crane Recovery
 
-## Methods
+**Scheduling under hard vessel departure deadlines and partial cargo completion**
 
-- **MILP / Gurobi:** continuous-time optimization of assignment, sequencing,
-  departure, and completed work; reports incumbents, bounds, and solver status.
-- **Beam Search:** deterministic construction with ordered-zone seeds, orientation
-  evaluation, and residual-work tail filling.
-- **Simulated Annealing:** feasible monotone assignments, fixed random seeds,
-  geometric cooling, and declared proposal budgets.
-- **Hybrid recovery:** Beam-initialized annealing with validation and selection of
-  the better passing candidate.
-- **Comparison methods:** simple workload partitioning and travel/deadline-aware
-  local repair, plus restriction, productivity, ablation, sensitivity, robustness,
-  rolling-state, and local-budget experiments.
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+![Recovery method](https://img.shields.io/badge/Recovery-Beam%20%2B%20SA-274060)
+![Reproducible experiments](https://img.shields.io/badge/Experiments-deterministic-2E7D68)
 
-## Repository structure
+[Overview](#overview) · [Quick start](#quick-start) · [Recovery flow](#recovery-flow) · [Experiments](#experiments) · [Repository map](#repository-map)
 
-```text
-README.md
-pyproject.toml
-requirements.txt
-.gitignore
-src/quay_crane/             # Model, solvers, recovery, and common validator
-experiments/               # Deterministic generators, protocol, and analysis
-configs/                   # Benchmark input, rolling trace, and test fixtures
-tests/                     # Unit and integration tests
-tools/reproduce.py         # Canonical experiment and analysis entry point
-tools/verify_results.py    # Read-only result verification
-```
+</div>
 
-Core and paired inputs are generated deterministically. I9 uses
-`configs/benchmarks/medium_instance.json`; rolling recovery uses
-`configs/rolling_trace.json`. No external research data are required.
+## Overview
 
-## Requirements and installation
+This repository builds a new crane schedule after an operational disruption. The model uses the remaining workload, crane positions and handling rates, travel time, ordered crane zones, and hard departure deadlines. When capacity is insufficient, it can leave part of the cargo unfinished and accounts for that choice in the objective.
 
-The validated environment uses **CPython 3.13.7** on macOS/Linux and the exact
-dependency versions in `requirements.txt`, including **gurobipy 13.0.2**.
-The package declares Python >=3.11; use the validated version for reproduction.
-A usable Gurobi license is required for MILP experiments and solver integration
-tests. Installing `gurobipy` does not provide a license suitable for every model
-size. Configure your Gurobi license through standard license discovery or
-license-server environment settings.
+| Component | Role |
+| --- | --- |
+| Continuous-time MILP | Formulation and Gurobi benchmark, with incumbent, bound, gap, and status |
+| Beam Search | Constructs the initial ordered-zone schedule |
+| Simulated Annealing | Searches crane assignments and zone boundaries from the Beam schedule |
+| Common validator | Checks feasibility and objective consistency before a schedule is returned |
 
-Run these commands from the repository root:
+## Quick start
 
-```sh
+Use Python 3.13 and a valid Gurobi license for MILP experiments.
+
+```bash
 python3.13 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pip install --no-build-isolation --no-deps -e .
+pytest -q
 ```
 
-Run the tests:
+## Recovery flow
 
-```sh
-python -m pytest -q
+```mermaid
+flowchart LR
+    A[Residual state] --> B[Beam Search once]
+    B --> C{Beam valid?}
+    C -- No --> E[Raise an error]
+    C -- Yes --> D[SA initialized from Beam]
+    D --> F{SA valid and cheaper?}
+    F -- Yes --> G[Return SA schedule]
+    F -- No --> H[Return Beam schedule]
 ```
 
-## Canonical reproduction
+The publication protocol is in [`experiments/protocol.py`](experiments/protocol.py). It uses one Beam call (width 13, 12 ordered-zone seeds), followed by Beam-initialized SA (800 proposals, one restart). The live recovery entry is in [`src/quay_crane/recovery/workflow.py`](src/quay_crane/recovery/workflow.py). Both paths validate schedules and retain Beam if the SA candidate fails validation. An invalid initial Beam result is an error.
 
-Use the canonical runner for all nine experiment families:
+## Experiments
 
-```sh
-python tools/reproduce.py --core
-python tools/reproduce.py --paired
-python tools/reproduce.py --restriction
-python tools/reproduce.py --heterogeneous
-python tools/reproduce.py --beam-ablation
-python tools/reproduce.py --objective-sensitivity
-python tools/reproduce.py --sa-robustness
-python tools/reproduce.py --rolling
-python tools/reproduce.py --local-budget
-python tools/reproduce.py --analyze
-python tools/verify_results.py
+The experiment inputs are deterministic. The 24 paired base instances each have five disruption scenarios. The publication runner records model inputs, complete schedules, parameters, timings, and validation outcomes in its output directory.
+
+```bash
+# Run the 120 paired recovery cases and their analysis.
+python tools/reproduce.py --paired --output runs/current
+
+# Run every experiment family; MILP families require a Gurobi license.
+python tools/reproduce.py --all --output runs/full
+python tools/verify_results.py --output runs/full
 ```
 
-Alternatively, run all families and their analysis with:
+Run `python tools/reproduce.py --help` to select individual families. Keep the same output directory when resuming an unchanged run; use a new directory after changing source code. The exact dependency versions are pinned in [`requirements.txt`](requirements.txt). Runtime measurements include final validation and exclude artifact writing.
 
-```sh
-python tools/reproduce.py --all
-python tools/verify_results.py
+## Repository map
+
+```text
+src/quay_crane/       Model, solvers, recovery workflow, validator
+experiments/          Instance generation, publication protocol, analysis
+configs/              Benchmark and recovery inputs
+tests/                Unit and integration tests
+tools/reproduce.py    Experiment runner
+tools/verify_results.py  Independent result checks
 ```
 
-Each family command also analyzes available results. The explicit `--analyze`
-command recalculates statistics and tables without optimization. Protocol settings
-are defined in `experiments/protocol.py` and `experiments/publication.py`.
-Core Gurobi optimization limits are 5 seconds for I1, 10 for I3, 3600 for I11/I12,
-and 1800 for other instances; restriction solves use 300 seconds each.
-Model construction and validation add to measured runtime. Preserve these budgets.
-
-**Time-limited Gurobi incumbents are not certified optima.** Interpret them with
-their recorded bounds, gaps, and termination status. Wall-time stopping can change
-incumbents across machines; runtime equality is not a reproducibility guarantee.
-
-## Outputs and verification
-
-Each family writes complete model inputs, schedules, configurations, timings, and
-validation records to `runs/canonical/FAMILY/raw.jsonl`. Its `manifest.json`
-records source and environment provenance, completion status, and a raw-file
-checksum. Analysis writes numerical JSON, CSV, LaTeX fragments, and summary reports
-under `runs/canonical/generated/`. Generated files are ignored by Git.
-
-Repeat a family command with unchanged source and the same output directory to
-resume completed records. Changed source requires a new output directory. Supply
-`--output runs/NEW_RUN` consistently to reproduction and verification commands
-when choosing a different directory.
-
-`python tools/verify_results.py` checks all nine families, record counts and
-uniqueness, raw checksums, schedule feasibility, rolling-workload conservation, and
-agreement between recalculated values and generated JSON. It does not optimize
-or write files. If manuscript reference JSON tables are supplied separately:
-
-```sh
-python tools/verify_results.py --reference manuscript/generated
-```
-
-Without `--reference`, manuscript-value agreement is reported as `NOT CHECKED`.
-Reference tables are optional verification inputs, never experiment inputs.
-
-The common validator checks assignment and workload consistency, assigned-crane
-processing durations, initial and same-crane travel, temporal nonoverlap, ordered
-zones, hard departures, and objective values. Validation tolerance is `1e-5`;
-numerical comparison uses absolute tolerance `1e-7`. Table presentation uses six
-significant digits. Relaxation witnesses disable zone checks only. Nominal-rate
-diagnostics are evaluated separately from returned dispatch schedules. Validation
-does not simulate cross-crane travel trajectories or idle-crane parking geometry.
-
-## Reproducibility status
-
-Protocol `canonical-2026-09-21-v1` has completed all nine experiment families with
-no deferred cases: 1,469 records, including 1,447 passing returned schedules and
-seven passing relaxation witnesses. The 15 nominal-rate diagnostic failures are
-expected and separately classified. Recalculated numerical results match the
-manuscript reference JSON within `1e-7`; all 38 tests passed in the release
-environment. These checks describe the completed verification, not a guarantee
-of identical wall-clock measurements on another machine.
-
-## Citation
-
-Citation placeholder: *A State-Driven Recovery Framework for Ordered-Zone
-Continuous-Time Quay Crane Scheduling with Hard Departures and Partial
-Completion*. Publication metadata and DOI will be added when available. No DOI
-is currently specified for this repository.
-
-## License
-
-No software license is currently specified. This repository does not presently
-grant an explicit software license; contact the authors regarding permitted use.
-Gurobi is subject to its own licensing terms.
+Generated runs, caches, logs, and manuscript drafts are intentionally excluded from this source release. Gurobi is distributed separately and requires its own license. No software license is currently granted for this repository.

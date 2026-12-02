@@ -7,7 +7,7 @@ from quay_crane.model.tasks import positive_tasks
 from quay_crane.solvers.beam import BeamSearchParameters, solve_beam_search
 from quay_crane.solvers.annealing import SimulatedAnnealingParameters, solve_simulated_annealing
 from quay_crane.validation import validate_event_solution
-from experiments.paired_recovery import _adaptive_beam_recovery, _beam_initial_state
+from experiments.paired_recovery import _beam_initial_state
 from experiments.heterogeneous_productivity import solve_matched_rates
 from experiments._recovery_methods import _ordered_state_from_cuts, _zones_from_state, _simulate_rate_aware
 
@@ -33,13 +33,18 @@ def core_sa(model, seed=42):
 
 def hybrid(model, seed):
     start = time.perf_counter()
-    beam = checked(model, _adaptive_beam_recovery(model))
-    params = SimulatedAnnealingParameters(steps=500, restarts=2,
+    beam_params = BeamSearchParameters(beam_width=13, keep_per_level=13,
+        objective_lookahead_weight=.25, ordered_zone_seed_limit=12)
+    beam = checked(model, solve_beam_search(model, parameters=beam_params))
+    params = SimulatedAnnealingParameters(steps=800, restarts=1,
         initial_temperature=1000., final_temperature=.5, random_seed=seed,
-        max_orientation_enumeration_cranes=5,
+        max_orientation_enumeration_cranes=6,
         initial_states=(_beam_initial_state(model, beam),))
-    sa = checked(model, solve_simulated_annealing(model, parameters=params))
-    best = min((beam, sa), key=lambda r: r.objective_value)
+    sa = solve_simulated_annealing(model, parameters=params)
+    sa_valid = sa.objective_value is not None and not any(
+        message.startswith('FAIL') for message in validate_event_solution(model, sa, tolerance=1e-5)
+    )
+    best = sa if sa_valid and sa.objective_value + 1e-7 < beam.objective_value else beam
     return replace(best, runtime_seconds=time.perf_counter()-start)
 
 def local_repair(model, proposals=2000):

@@ -1929,23 +1929,12 @@ def build_primary_repair_result(
     decision: DigitalTwinDecision,
     observation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    try:
-        return build_hybrid_beam_sa_repair_result(
-            base_config=base_config,
-            result_payload=result_payload,
-            decision=decision,
-            observation=observation,
-        )
-    except Exception as exc:
-        fallback = build_beam_search_repair_result(
-            base_config=base_config,
-            result_payload=result_payload,
-            decision=decision,
-            observation=observation,
-        )
-        fallback["hybrid_fallback_reason"] = str(exc)
-        fallback["method"] = f"{fallback.get('method', 'beam_search')}_fallback"
-        return fallback
+    return build_hybrid_beam_sa_repair_result(
+        base_config=base_config,
+        result_payload=result_payload,
+        decision=decision,
+        observation=observation,
+    )
 
 
 def build_hybrid_beam_sa_repair_result(
